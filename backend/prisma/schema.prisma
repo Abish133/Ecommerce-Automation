@@ -1,0 +1,651 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Plan {
+  id                     String   @id @default(uuid())
+  name                   String   @unique
+  price                  Float
+  billingCycle           String   @default("monthly")
+  features               Json
+  maxProducts            Int      @default(50)
+  maxBroadcasts          Int      @default(10)
+  maxStaff               Int      @default(2)
+  maxBroadcastRecipients Int      @default(500)
+  maxAiBroadcast         Int      @default(10)
+  maxAiFlowGenerate      Int      @default(10)
+  maxAiBulkUpload        Int      @default(10)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  businesses             Business[]
+  subscriptions          Subscription[]
+}
+
+model Business {
+  id                String   @id @default(uuid())
+  name              String
+  email             String   @unique
+  phone             String?
+  address           String?
+  logo              String?
+  businessType      String   @default("ecommerce")
+  gstNumber         String?
+  planId            String
+  plan              Plan     @relation(fields: [planId], references: [id])
+  waPhoneNumberId   String?
+  waAccessToken     String?
+  waWebhookToken    String?
+  waBusinessId      String?
+  waAppSecret       String?
+  razorpayKeyId     String?
+  razorpayKeySecret String?
+  lowStockThreshold Int      @default(5)
+  deliveryCharge    Float    @default(40)
+  freeDeliveryAbove Float    @default(500)
+  returnPolicyDays  Int      @default(7)
+  exchangePolicyDays Int     @default(7)
+  taxRate           Float    @default(0)
+  currencySymbol    String   @default("₹")
+  catalogEnabled    Boolean  @default(true)
+  reviewsEnabled    Boolean  @default(true)
+  loyaltyEnabled    Boolean  @default(false)
+  loyaltyPointsRate Float    @default(1)
+  loyaltyRedeemRate Float    @default(100)
+  isActive          Boolean  @default(true)
+  trialEndsAt       DateTime?
+  notificationPrefs Json     @default("{}")
+  workingHours      Json     @default("{}")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  users               User[]
+  products            Product[]
+  productTypes        ProductType[]
+  customers           Customer[]
+  orders              Order[]
+  broadcasts          Broadcast[]
+  keywords            Keyword[]
+  flows               Flow[]
+  subscriptions       Subscription[]
+  conversations       Conversation[]
+  flowExecutions      FlowExecution[]
+  templates           Template[]
+  reviews             Review[]
+  coupons             Coupon[]
+  wishlists           Wishlist[]
+  bulkEnquiries       BulkEnquiry[]
+  abandonedCarts      AbandonedCart[]
+  catalogs            Catalog[]
+  productBundles      ProductBundle[]
+  loyaltyTransactions LoyaltyTransaction[]
+  enquiryTemplates    EnquiryTemplate[]
+  enquiryCampaigns    EnquiryCampaign[]
+  enquiryResponses    EnquiryResponse[]
+}
+
+model User {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  name        String
+  email       String
+  password    String
+  role        String   @default("staff")
+  permissions Json     @default("[]")
+  isActive    Boolean  @default(true)
+  lastLogin   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([email, businessId])
+}
+
+model ProductType {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  name        String
+  icon        String   @default("📦")
+  attributes  Json
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  products    Product[]
+}
+
+model Catalog {
+  id          String    @id @default(uuid())
+  businessId  String
+  business    Business  @relation(fields: [businessId], references: [id])
+  name        String
+  description String?
+  coverImage  String?
+  isActive    Boolean   @default(true)
+  isPublic    Boolean   @default(true)
+  shareToken  String    @unique @default(uuid())
+  viewCount   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model ProductBundle {
+  id           String    @id @default(uuid())
+  businessId   String
+  business     Business  @relation(fields: [businessId], references: [id])
+  name         String
+  description  String?
+  image        String?
+  price        Float
+  comparePrice Float?
+  stock        Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  items        ProductBundleItem[]
+  orderItems   OrderItem[]
+}
+
+model ProductBundleItem {
+  id        String        @id @default(uuid())
+  bundleId  String
+  bundle    ProductBundle @relation(fields: [bundleId], references: [id])
+  productId String
+  product   Product       @relation(fields: [productId], references: [id])
+  quantity  Int           @default(1)
+}
+
+model Product {
+  id              String      @id @default(uuid())
+  businessId      String
+  business        Business    @relation(fields: [businessId], references: [id])
+  productTypeId   String
+  productType     ProductType @relation(fields: [productTypeId], references: [id])
+  name            String
+  description     String?
+  shortDesc       String?
+  price           Float
+  comparePrice    Float?
+  costPrice       Float?
+  sku             String?
+  barcode         String?
+  image           String?
+  images          Json        @default("[]")
+  stock           Int         @default(0)
+  lowStockAlert   Int         @default(5)
+  isActive        Boolean     @default(true)
+  isFeatured      Boolean     @default(false)
+  attributes      Json        @default("{}")
+  variants        Json        @default("[]")
+  tags            String[]    @default([])
+  returnable      Boolean     @default(true)
+  exchangeable    Boolean     @default(true)
+  weight          Float?
+  hsn             String?
+  catalogId       String?
+  catalog         Catalog?    @relation(fields: [catalogId], references: [id])
+  avgRating       Float       @default(0)
+  totalReviews    Int         @default(0)
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  orderItems      OrderItem[]
+  stockLogs       StockLog[]
+  reviews         Review[]
+  wishlists       Wishlist[]
+  bundleItems     ProductBundleItem[]
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  businessId   String
+  business     Business @relation(fields: [businessId], references: [id])
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id])
+  orderId      String?
+  rating       Int
+  title        String?
+  comment      String?
+  images       Json     @default("[]")
+  isVerified   Boolean  @default(false)
+  isPublished  Boolean  @default(true)
+  ownerReply   String?
+  helpfulCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Coupon {
+  id               String   @id @default(uuid())
+  businessId       String
+  business         Business @relation(fields: [businessId], references: [id])
+  code             String
+  type             String   @default("percentage")
+  value            Float
+  minOrderAmount   Float    @default(0)
+  maxDiscount      Float?
+  usageLimit       Int?
+  usedCount        Int      @default(0)
+  perCustomerLimit Int      @default(1)
+  validFrom        DateTime @default(now())
+  validTill        DateTime
+  isActive         Boolean  @default(true)
+  applicableTo     String   @default("all")
+  productIds       String[] @default([])
+  categoryIds      String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  usages           CouponUsage[]
+  orders           Order[]
+  @@unique([code, businessId])
+}
+
+model CouponUsage {
+  id         String   @id @default(uuid())
+  couponId   String
+  coupon     Coupon   @relation(fields: [couponId], references: [id])
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  orderId    String?
+  usedAt     DateTime @default(now())
+}
+
+model Wishlist {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id])
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  createdAt  DateTime @default(now())
+  @@unique([customerId, productId])
+}
+
+model BulkEnquiry {
+  id           String    @id @default(uuid())
+  businessId   String
+  business     Business  @relation(fields: [businessId], references: [id])
+  customerId   String?
+  customer     Customer? @relation(fields: [customerId], references: [id])
+  name         String
+  phone        String
+  email        String?
+  company      String?
+  items        Json
+  message      String?
+  status       String    @default("pending")
+  quotedAmount Float?
+  notes        String?
+  source       String    @default("whatsapp")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model AbandonedCart {
+  id             String    @id @default(uuid())
+  businessId     String
+  business       Business  @relation(fields: [businessId], references: [id])
+  customerId     String
+  customer       Customer  @relation(fields: [customerId], references: [id])
+  items          Json
+  subtotal       Float
+  recovered      Boolean   @default(false)
+  recoveredAt    DateTime?
+  reminderSentAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model LoyaltyTransaction {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id])
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  type       String
+  points     Int
+  balance    Int
+  reference  String?
+  note       String?
+  expiresAt  DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model Customer {
+  id                String   @id @default(uuid())
+  businessId        String
+  business          Business @relation(fields: [businessId], references: [id])
+  phone             String
+  name              String?
+  email             String?
+  address           String?
+  city              String?
+  pincode           String?
+  isNew             Boolean  @default(true)
+  totalOrders       Int      @default(0)
+  totalSpent        Float    @default(0)
+  lastOrderAt       DateTime?
+  tags              String[] @default([])
+  notes             String?
+  preferredSize     String?
+  loyaltyPoints     Int      @default(0)
+  isBlocked         Boolean  @default(false)
+  conversationState Json     @default("{}")
+  segment           String   @default("new")
+  acquisitionSource String   @default("whatsapp")
+  birthDate         DateTime?
+  gender            String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  orders              Order[]
+  conversations       Conversation[]
+  flowExecutions      FlowExecution[]
+  reviews             Review[]
+  wishlists           Wishlist[]
+  bulkEnquiries       BulkEnquiry[]
+  abandonedCarts      AbandonedCart[]
+  loyaltyTransactions LoyaltyTransaction[]
+  couponUsages        CouponUsage[]
+  enquiryResponses    EnquiryResponse[]
+  @@unique([phone, businessId])
+}
+
+model Order {
+  id                    String      @id @default(uuid())
+  businessId            String
+  business              Business    @relation(fields: [businessId], references: [id])
+  customerId            String
+  customer              Customer    @relation(fields: [customerId], references: [id])
+  orderNumber           String      @unique
+  status                String      @default("pending")
+  paymentStatus         String      @default("pending")
+  paymentMethod         String      @default("cod")
+  subtotal              Float
+  discount              Float       @default(0)
+  couponDiscount        Float       @default(0)
+  couponId              String?
+  coupon                Coupon?     @relation(fields: [couponId], references: [id])
+  loyaltyDiscount       Float       @default(0)
+  loyaltyPointsEarned   Int         @default(0)
+  loyaltyPointsRedeemed Int         @default(0)
+  tax                   Float       @default(0)
+  taxRate               Float       @default(0)
+  deliveryCharge        Float       @default(0)
+  total                 Float
+  notes                 String?
+  deliveryName          String?
+  deliveryPhone         String?
+  deliveryAddress       String?
+  deliveryCity          String?
+  deliveryPincode       String?
+  razorpayOrderId       String?
+  razorpayPaymentId     String?
+  invoicePath           String?
+  trackingId            String?
+  shippingProvider      String?
+  expectedDelivery      String?
+  cancelReason          String?
+  returnReason          String?
+  exchangeReason        String?
+  returnStatus          String?
+  exchangeStatus        String?
+  refundAmount          Float?
+  returnPickupDate      DateTime?
+  exchangeDispatchDate  DateTime?
+  returnImage           String?
+  exchangeImage         String?
+  reviewRequested       Boolean     @default(false)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  items                 OrderItem[]
+  statusLogs            OrderStatusLog[]
+}
+
+model OrderItem {
+  id         String         @id @default(uuid())
+  orderId    String
+  order      Order          @relation(fields: [orderId], references: [id])
+  productId  String?
+  product    Product?       @relation(fields: [productId], references: [id])
+  bundleId   String?
+  bundle     ProductBundle? @relation(fields: [bundleId], references: [id])
+  name       String
+  price      Float
+  quantity   Int
+  attributes Json           @default("{}")
+  size       String?
+  color      String?
+  style      String?
+  sku        String?
+  imageUrl   String?
+}
+
+model Broadcast {
+  id           String   @id @default(uuid())
+  businessId   String
+  business     Business @relation(fields: [businessId], references: [id])
+  name         String
+  message      String
+  mediaUrl     String?
+  segment      String   @default("all")
+  status       String   @default("draft")
+  templateName String?
+  components   Json?
+  scheduledAt  DateTime?
+  sentAt       DateTime?
+  totalSent    Int      @default(0)
+  totalFailed  Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model Keyword {
+  id           String   @id @default(uuid())
+  businessId   String
+  business     Business @relation(fields: [businessId], references: [id])
+  keyword      String
+  response     String
+  isActive     Boolean  @default(true)
+  matchType    String   @default("contains")
+  triggerCount Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model Flow {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id])
+  name       String
+  trigger    String
+  nodes      Json     @default("[]")
+  edges      Json     @default("[]")
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  executions FlowExecution[]
+}
+
+model Subscription {
+  id                 String   @id @default(uuid())
+  businessId         String
+  business           Business @relation(fields: [businessId], references: [id])
+  planId             String
+  plan               Plan     @relation(fields: [planId], references: [id])
+  razorpaySubId      String?
+  status             String   @default("active")
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Conversation {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id])
+  waMessageId String?
+  direction   String
+  type        String   @default("text")
+  content     String
+  status      String   @default("sent")
+  createdAt   DateTime @default(now())
+}
+
+model FlowExecution {
+  id            String   @id @default(uuid())
+  businessId    String
+  business      Business @relation(fields: [businessId], references: [id])
+  flowId        String
+  flow          Flow     @relation(fields: [flowId], references: [id])
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id])
+  currentNodeId String
+  status        String   @default("active")
+  state         Json     @default("{}")
+  resumeAt      DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Template {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id])
+  name       String
+  language   String   @default("en")
+  category   String   @default("MARKETING")
+  components Json     @default("[]")
+  status     String   @default("APPROVED")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([name, language, businessId])
+}
+
+model ProcessedMessage {
+  id          String   @id @default(uuid())
+  waMessageId String   @unique
+  businessId  String
+  createdAt   DateTime @default(now())
+}
+
+model SupportSession {
+  id          String   @id @default(uuid())
+  businessId  String
+  customerId  String
+  staffId     String?
+  status      String   @default("waiting")
+  channel     String   @default("whatsapp")
+  subject     String?
+  closedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  messages    SupportMessage[]
+}
+
+model SupportMessage {
+  id         String         @id @default(uuid())
+  sessionId  String
+  session    SupportSession @relation(fields: [sessionId], references: [id])
+  senderType String
+  senderId   String?
+  content    String
+  msgType    String         @default("text")
+  read       Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+}
+
+model AiUsage {
+  id         String   @id @default(uuid())
+  businessId String
+  month      String
+  feature    String
+  usedCount  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([businessId, month, feature])
+}
+
+model StockLog {
+  id         String   @id @default(uuid())
+  businessId String
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  type       String
+  quantity   Int
+  reference  String?
+  notes      String?
+  createdAt  DateTime @default(now())
+}
+
+model EnquiryTemplate {
+  id           String   @id @default(uuid())
+  businessId   String
+  business     Business @relation(fields: [businessId], references: [id])
+  name         String
+  description  String?
+  introMessage String?
+  endMessage   String?
+  fields       Json     @default("[]")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  campaigns    EnquiryCampaign[]
+}
+
+model EnquiryCampaign {
+  id                String   @id @default(uuid())
+  businessId        String
+  business          Business @relation(fields: [businessId], references: [id])
+  templateId        String
+  template          EnquiryTemplate @relation(fields: [templateId], references: [id])
+  name              String?
+  targetType        String   @default("all")
+  targetCustomerIds String[] @default([])
+  targetTag         String?
+  targetSegment     String?
+  status            String   @default("draft")
+  totalRecipients   Int      @default(0)
+  totalSent         Int      @default(0)
+  totalResponses    Int      @default(0)
+  totalCompleted    Int      @default(0)
+  sentAt            DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  responses         EnquiryResponse[]
+}
+
+model EnquiryResponse {
+  id              String    @id @default(uuid())
+  businessId      String
+  business        Business  @relation(fields: [businessId], references: [id])
+  campaignId      String
+  campaign        EnquiryCampaign @relation(fields: [campaignId], references: [id])
+  customerId      String
+  customer        Customer  @relation(fields: [customerId], references: [id])
+  answers         Json      @default("{}")
+  status          String    @default("pending")
+  currentFieldIdx Int       @default(0)
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+  @@unique([campaignId, customerId])
+}
+
+model OrderStatusLog {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id])
+  fromStatus String?
+  toStatus   String
+  note       String?
+  changedBy  String?
+  createdAt  DateTime @default(now())
+}
